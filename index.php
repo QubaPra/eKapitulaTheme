@@ -41,8 +41,28 @@ foreach ($possible_files as $file_base) {
         include($target_php);
         exit;
     } elseif (file_exists($target_html)) {
+        $mtime = filemtime($target_html);
+        $size  = filesize($target_html);
+        $etag  = '"' . md5($target_html . ':' . $mtime . ':' . $size) . '"';
+
         header('Content-Type: text/html; charset=UTF-8');
-        readfile($target_html);
+        header('ETag: ' . $etag);
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+        header('Cache-Control: public, max-age=300, stale-while-revalidate=86400');
+
+        if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+            http_response_code(304);
+            exit;
+        }
+
+        $html = file_get_contents($target_html);
+        if ($html !== false) {
+            // Wyłącz Cloudflare Rocket Loader dla skryptów (szybszy start aplikacji React/JS)
+            $html = preg_replace('/<script\b(?![^>]*\bdata-cfasync=)/i', '<script data-cfasync="false"', $html);
+            echo $html;
+        } else {
+            readfile($target_html);
+        }
         exit;
     }
 }
