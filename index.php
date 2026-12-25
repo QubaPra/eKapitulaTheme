@@ -55,14 +55,7 @@ foreach ($possible_files as $file_base) {
             exit;
         }
 
-        $html = file_get_contents($target_html);
-        if ($html !== false) {
-            // Wyłącz Cloudflare Rocket Loader dla skryptów (szybszy start aplikacji React/JS)
-            $html = preg_replace('/<script\b(?![^>]*\bdata-cfasync=)/i', '<script data-cfasync="false"', $html);
-            echo $html;
-        } else {
-            readfile($target_html);
-        }
+        readfile($target_html);
         exit;
     }
 }
